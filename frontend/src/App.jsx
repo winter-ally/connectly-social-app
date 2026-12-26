@@ -46,8 +46,9 @@ function App() {
     const comments = Array.isArray(post.comments) ? post.comments : [];
 
     return {
-      id: post._id,
-      username: post.username || "User",
+  id: post._id,
+  userId: post.userId,
+  username: post.username || "User",
       avatar: post.username?.charAt(0).toUpperCase() || "U",
       time: post.createdAt
         ? new Date(post.createdAt).toLocaleString()
@@ -168,6 +169,36 @@ function App() {
     }
   }
 
+      async function deletePost(id) {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this post?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(`${API}/posts/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Could not delete post");
+    }
+
+    setPosts((currentPosts) =>
+      currentPosts.filter((post) => post.id !== id)
+    );
+
+    alert("Post deleted successfully!");
+  } catch (error) {
+    alert(error.message);
+  }
+}
   async function addComment(id) {
     const comment = commentInputs[id]?.trim();
 
@@ -390,11 +421,18 @@ function App() {
                 </div>
 
                 <div className="post-user">
-                  <strong>{post.username}</strong>
-                  <small>{post.time}</small>
-                </div>
+  <strong>{post.username}</strong>
+  <small>{post.time}</small>
+</div>
 
-                <MoreHorizontal className="more-icon" />
+{String(post.userId) === String(user.id) && (
+  <button
+    className="delete-post-button"
+    onClick={() => deletePost(post.id)}
+  >
+    🗑️ Delete
+  </button>
+)}
               </div>
 
               {post.text && (

@@ -832,3 +832,17 @@ button {
   font-weight: 600;
   cursor: pointer;
 }
+.delete-post-button {
+  margin-left: auto;
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #dc2626;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.delete-post-button:hover {
+  background: #fef2f2;
+}

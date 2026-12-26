@@ -86,8 +86,52 @@ router.get("/", async (req, res) => {
     });
   }
 });
+// 6. DELETE A POST
+router.delete("/:id", authMiddleware, async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id);
 
-// 6. LIKE / UNLIKE A POST
+    if (!post) {
+      return res.status(404).json({
+        message: "Post not found",
+      });
+    }
+
+    // Only the owner can delete their post
+    if (post.userId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "You can only delete your own posts",
+      });
+    }
+
+    // Delete the post from MongoDB
+    await Post.findByIdAndDelete(req.params.id);
+
+    // Delete its Cloudinary image, if applicable
+    if (post.imageUrl && post.imageUrl.includes("res.cloudinary.com")) {
+      try {
+        const uploadPath = post.imageUrl.split("/upload/")[1];
+        const publicId = uploadPath
+          .replace(/^v\d+\//, "")
+          .replace(/\.[^/.]+$/, "");
+
+        await cloudinary.uploader.destroy(publicId);
+      } catch (imageError) {
+        console.error("Cloudinary image deletion failed:", imageError.message);
+      }
+    }
+
+    res.json({
+      message: "Post deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Could not delete post",
+      error: error.message,
+    });
+  }
+});
+// 7. LIKE / UNLIKE A POST
 router.post("/:id/like", authMiddleware, async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
@@ -128,7 +172,7 @@ router.post("/:id/like", authMiddleware, async (req, res) => {
   }
 });
 
-// 7. ADD A COMMENT
+// 8. ADD A COMMENT
 router.post("/:id/comments", authMiddleware, async (req, res) => {
   try {
     const { text } = req.body;
