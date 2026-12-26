@@ -54,8 +54,10 @@ function App() {
         : "",
       text: post.text || "",
       image: post.imageUrl
-        ? `http://localhost:5000${post.imageUrl}`
-        : "",
+  ? post.imageUrl.startsWith("http")
+    ? post.imageUrl
+    : `http://localhost:5000${post.imageUrl}`
+  : "",
       likes,
       comments,
       liked: likes.some(

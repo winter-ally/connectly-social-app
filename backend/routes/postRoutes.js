@@ -1,35 +1,36 @@
-
 const express = require("express");
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
+const cloudinary = require("cloudinary").v2;
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
 
 const Post = require("../models/Post");
 const authMiddleware = require("../middleware/authmiddleware");
 
 const router = express.Router();
 
-// Create uploads folder automatically if it doesn't exist
-const uploadDir = path.join(__dirname, "..", "uploads");
-fs.mkdirSync(uploadDir, { recursive: true });
+// 1. CONNECT TO CLOUDINARY
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
 
-// Image upload configuration
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueName = Date.now() + "-" +
-      Math.round(Math.random() * 1E9) +
-      path.extname(file.originalname);
-
-    cb(null, uniqueName);
+// 2. CLOUDINARY IMAGE STORAGE
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: "connectly_posts",
+    allowed_formats: ["jpg", "jpeg", "png", "webp", "gif"],
+    resource_type: "image",
   },
 });
 
+// 3. MULTER CONFIGURATION
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith("image/")) {
       cb(null, true);
@@ -39,13 +40,13 @@ const upload = multer({
   },
 });
 
-// 1. CREATE A POST
+// 4. CREATE A POST
 router.post("/", authMiddleware, upload.single("image"), async (req, res) => {
   try {
     const text = req.body.text || "";
-    const imageUrl = req.file
-      ? `/uploads/${req.file.filename}`
-      : "";
+
+    // Cloudinary returns the permanent image URL in req.file.path
+    const imageUrl = req.file ? req.file.path : "";
 
     if (!text.trim() && !imageUrl) {
       return res.status(400).json({
@@ -72,11 +73,10 @@ router.post("/", authMiddleware, upload.single("image"), async (req, res) => {
   }
 });
 
-// 2. GET ALL POSTS (PUBLIC FEED)
+// 5. GET ALL POSTS (PUBLIC FEED)
 router.get("/", async (req, res) => {
   try {
-    const posts = await Post.find()
-      .sort({ createdAt: -1 });
+    const posts = await Post.find().sort({ createdAt: -1 });
 
     res.json(posts);
   } catch (error) {
@@ -87,7 +87,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// 3. LIKE / UNLIKE A POST
+// 6. LIKE / UNLIKE A POST
 router.post("/:id/like", authMiddleware, async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
@@ -128,7 +128,7 @@ router.post("/:id/like", authMiddleware, async (req, res) => {
   }
 });
 
-// 4. ADD A COMMENT
+// 7. ADD A COMMENT
 router.post("/:id/comments", authMiddleware, async (req, res) => {
   try {
     const { text } = req.body;
