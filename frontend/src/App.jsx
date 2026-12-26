@@ -6,7 +6,7 @@ import Profile from "./components/Profile";
 import Explore from "./components/Explore";
 import "./App.css";
 
-const API = "http://localhost:5000/api";
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const Home = () => <span>⌂</span>;
 const Search = () => <span>⌕</span>;
@@ -56,7 +56,7 @@ function App() {
       image: post.imageUrl
   ? post.imageUrl.startsWith("http")
     ? post.imageUrl
-    : `http://localhost:5000${post.imageUrl}`
+    : `${import.meta.env.VITE_API_URL?.replace("/api", "") || "http://localhost:5000"}${post.imageUrl}`
   : "",
       likes,
       comments,
